@@ -1,6 +1,6 @@
 # SkyWatch Airport List
 
-Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-11-28.
+Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-11-29.
 
 **4571 airports** across 235 countries.
 
@@ -2743,7 +2743,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | NQN | SAZN | Presidente Perón International Airport | Neuquén | AR |
 | NQT | EGBN | Nottingham City Airport | Nottingham, Nottinghamshire | GB |
 | NQX | KNQX | Naval Air Station Key West/Boca Chica Field | Key West | US |
-| NQY | EGHQ | Cornwall Airport Newquay | Newquay | GB |
+| NQY | EGHQ | Cornwall Airport Newquay | Newquay, Cornwall | GB |
 | NQZ | UACC | Nursultan Nazarbayev International Airport | Astana | KZ |
 | NRA | YNAR | Narrandera Airport | Narrandera | AU |
 | NRB | KNRB | Naval Station Mayport / Admiral David L McDonald Field | Jacksonville | US |
