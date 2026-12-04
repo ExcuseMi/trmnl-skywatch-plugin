@@ -63,10 +63,12 @@ TRMNL_IPS: set = set()
 
 redis_client: aioredis.Redis = None
 api_queue: asyncio.Queue     = None
-_backoff_until: float        = 0.0
 _inflight: dict              = {}   # (lat_key, lon_key, show_ground) -> Future
 _providers: list             = []
 _provider_last_call: dict    = {}   # provider name -> monotonic timestamp
+_provider_down_until: dict   = {}   # provider name -> monotonic time it may be tried again after a failure
+PROVIDER_DOWN_AUTH_S  = 3600.0      # 401/403: the provider refuses us; retry hourly
+PROVIDER_DOWN_ERROR_S = 60.0        # timeouts, 5xx, bad JSON
 _route_semaphore: asyncio.Semaphore = None
 _adsbdb_backoff_until: float        = 0.0
 
@@ -85,12 +87,17 @@ def _load_providers() -> list:
     return providers
 
 
-def select_provider() -> dict:
-    """Return the highest-priority provider (list order) that is off cooldown."""
+def provider_ready_at(p: dict) -> float:
+    """Monotonic time the provider may be called: after its cooldown and any failure penalty."""
+    return max(_provider_last_call.get(p['name'], 0.0) + p['cooldown_ms'] / 1000.0,
+               _provider_down_until.get(p['name'], 0.0))
+
+
+def select_provider(exclude=()) -> dict:
+    """Return the highest-priority provider (list order) that is ready, skipping names in exclude."""
     now = time.monotonic()
     for p in _providers:
-        last = _provider_last_call.get(p['name'], 0.0)
-        if now - last >= p['cooldown_ms'] / 1000.0:
+        if p['name'] not in exclude and now >= provider_ready_at(p):
             return p
     return None
 
@@ -432,37 +439,66 @@ def reduce_payload(raw_data: dict, center_lat: float, center_lon: float, show_gr
 # API queue worker
 # ---------------------------------------------------------------------------
 
-async def _do_api_call(lat_key: int, lon_key: int, show_ground: bool) -> dict:
-    global _backoff_until
+class ProviderError(Exception):
+    pass
 
-    provider = select_provider()
-    if provider is None:
-        raise Exception("All providers on cooldown")
 
-    lat, lon = tile_center(lat_key, lon_key)
+async def _call_provider(provider: dict, lat: float, lon: float) -> dict:
+    """One upstream call. On failure, puts the provider down for a while and raises ProviderError."""
+    name = provider['name']
     url = provider['url'].format(lat=lat, lon=lon, radius=int(FETCH_RADIUS_NM))
-    _provider_last_call[provider['name']] = time.monotonic()
-
+    _provider_last_call[name] = time.monotonic()
     t0 = time.monotonic()
-    async with httpx.AsyncClient(timeout=4.0, headers={'User-Agent': USER_AGENT}) as client:
-        response = await client.get(url)
-    elapsed_ms = int((time.monotonic() - t0) * 1000)
+    try:
+        async with httpx.AsyncClient(timeout=4.0, headers={'User-Agent': USER_AGENT}) as client:
+            response = await client.get(url)
+        if response.status_code == 429:
+            down = float(response.headers.get('Retry-After', provider['cooldown_ms'] / 1000.0))
+            await increment_stat(f"rate_limited:{name}")
+        elif response.status_code in (401, 403):
+            down = PROVIDER_DOWN_AUTH_S
+        else:
+            down = PROVIDER_DOWN_ERROR_S
+        response.raise_for_status()
+        raw_data = response.json()
+        if not isinstance(raw_data, dict):
+            raise ValueError('response is not a JSON object')
+    except Exception as e:
+        if not isinstance(e, httpx.HTTPStatusError):
+            down = PROVIDER_DOWN_ERROR_S
+        _provider_down_until[name] = time.monotonic() + down
+        await increment_stat(f"errors:{name}")
+        reason = f"HTTP {e.response.status_code}" if isinstance(e, httpx.HTTPStatusError) else f"{type(e).__name__}: {e}"
+        logger.warning(f"PROVIDER FAILED: {name} {reason}; skipping it for {down:.0f}s")
+        raise ProviderError(f"{name}: {reason}") from e
+    logger.info(f"API: {name} ac={len(raw_data.get(provider.get('ac_key', 'ac'), []))} elapsed={int((time.monotonic() - t0) * 1000)}ms")
+    return raw_data
 
-    if response.status_code == 429:
-        retry_after = float(response.headers.get('Retry-After', provider['cooldown_ms'] / 1000.0))
-        _provider_last_call[provider['name']] = time.monotonic() + retry_after - provider['cooldown_ms'] / 1000.0
-        _backoff_until = time.monotonic() + 1.0
-        await increment_stat(f"rate_limited:{provider['name']}")
-        logger.warning(f"RATE LIMITED: {provider['name']} retry_after={retry_after}s tile={lat_key},{lon_key}")
-        raise Exception(f"429 rate limited on {provider['name']}")
 
-    response.raise_for_status()
-    raw_data = response.json()
+async def _do_api_call(lat_key: int, lon_key: int, show_ground: bool) -> dict:
+    """Try providers in list order; a failing one falls through to the next."""
+    lat, lon = tile_center(lat_key, lon_key)
+    tried, errors = set(), []
+    while True:
+        provider = select_provider(exclude=tried)
+        if provider is None:
+            # An untried provider that is only on its short cooldown is worth waiting for
+            waiting = [provider_ready_at(p) for p in _providers
+                       if p['name'] not in tried and _provider_down_until.get(p['name'], 0.0) <= time.monotonic()]
+            if not waiting:
+                break
+            await asyncio.sleep(max(0.05, min(waiting) - time.monotonic()))
+            continue
+        tried.add(provider['name'])
+        try:
+            raw_data = await _call_provider(provider, lat, lon)
+            break
+        except ProviderError as e:
+            errors.append(str(e))
+    if provider is None:
+        raise Exception("All providers failed: " + ("; ".join(errors) or "all down"))
 
-    ac_count = len(raw_data.get(provider.get('ac_key', 'ac'), []))
     await increment_stat(f"calls:{provider['name']}")
-    logger.info(f"API: {provider['name']} tile={lat_key},{lon_key} ac={ac_count} elapsed={elapsed_ms}ms")
-
     reduced = reduce_payload(raw_data, lat, lon, show_ground, ac_key=provider.get('ac_key', 'ac'))
     reduced['fetched_at_utc'] = datetime.now(timezone.utc).isoformat()
     reduced['provider'] = provider['name']
@@ -472,8 +508,6 @@ async def _do_api_call(lat_key: int, lon_key: int, show_ground: bool) -> dict:
 
 
 async def api_worker():
-    global _backoff_until
-
     while True:
         lat_key, lon_key, show_ground, fut = await api_queue.get()
         inflight_key = (lat_key, lon_key, show_ground)
@@ -489,33 +523,13 @@ async def api_worker():
                     fut.set_result(cached)
                 continue
 
-            now        = time.monotonic()
-            sleep_time = max(0.0, _backoff_until - now)
-            if sleep_time > 0:
-                await asyncio.sleep(sleep_time)
-
-            # If all providers still on cooldown, wait for the soonest one
-            while select_provider() is None:
-                now = time.monotonic()
-                min_wait = min(
-                    p['cooldown_ms'] / 1000.0 - (now - _provider_last_call.get(p['name'], 0.0))
-                    for p in _providers
-                )
-                logger.info(f"All providers on cooldown, waiting {min_wait:.1f}s")
-                await asyncio.sleep(max(0.05, min_wait))
-
             data = await _do_api_call(lat_key, lon_key, show_ground)
             if not fut.done():
                 fut.set_result(data)
 
         except Exception as e:
-            logger.error(f"API worker error for {lat_key},{lon_key}: {type(e).__name__}: {e}", exc_info=True)
+            logger.error(f"API worker error for {lat_key},{lon_key}: {type(e).__name__}: {e}")
             await increment_stat('api_errors')
-            # Track which provider errored if name is in the message
-            for p in _providers:
-                if p['name'] in str(e):
-                    await increment_stat(f"errors:{p['name']}")
-                    break
             if not fut.done():
                 stale = await get_from_cache(lat_key, lon_key, show_ground)
                 fut.set_result(stale)
