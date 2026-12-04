@@ -1,8 +1,8 @@
 # SkyWatch Airport List
 
-Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-10-17.
+Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-12-04.
 
-**4568 airports** across 235 countries.
+**4571 airports** across 235 countries.
 
 | IATA | ICAO | Airport | City | Country |
 |------|------|---------|------|---------|
@@ -324,7 +324,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | BDS | LIBR | Brindisi Airport | Brindisi | IT |
 | BDT | FZFD | Gbadolite Airport | Gbadolite | CD |
 | BDU | ENDU | Bardufoss Airport | Målselv | NO |
-| BEB | EGPL | Benbecula Airport | Balivanich | GB |
+| BEB | EGPL | Benbecula Airport | Balivanich, Eilean Siar | GB |
 | BED | KBED | Laurence G Hanscom Field | Bedford | US |
 | BEF | MNBL | Bluefields Airport | Bluefields | NI |
 | BEG | LYBE | Belgrade Nikola Tesla Airport | Belgrade | RS |
@@ -428,6 +428,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | BKW | KBKW | Raleigh County Memorial Airport | Beaver | US |
 | BKY | FZMA | Bukavu Kavumu Airport | Kamakombe | CD |
 | BLA | SVBC | General José Antonio Anzoategui International Airport | Barcelona | VE |
+| BLB | MPPA | Panamá Pacífico International Airport | Panamá City | PA |
 | BLD | KBVU | Boulder City Municipal Airport | Boulder City | US |
 | BLE | ESSD | Dala Airport | Borlange | SE |
 | BLF | KBLF | Mercer County Airport | Bluefield | US |
@@ -503,7 +504,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | BRN | LSZB | Bern Airport | Bern | CH |
 | BRO | KBRO | Brownsville South Padre Island International Airport | Brownsville | US |
 | BRQ | LKTB | Brno-Tuřany Airport | Brno | CZ |
-| BRR | EGPR | Barra Airport | Eoligarry | GB |
+| BRR | EGPR | Barra Airport | Eoligarry, Eilean Siar | GB |
 | BRS | EGGD | Bristol Airport | Bristol | GB |
 | BRT | YBTI | Bathurst Island Airport | Wurrumiyanga | AU |
 | BRU | EBBR | Brussels Airport | Zaventem | BE |
@@ -710,7 +711,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | CJA | SPJR | Mayor General FAP Armando Revoredo Iglesias Airport | Cajamarca | PE |
 | CJB | VOCB | Coimbatore International Airport | Coimbatore | IN |
 | CJC | SCCF | El Loa Airport | Calama | CL |
-| CJJ | RKTU | Cheongju International Airport/Cheongju Air Base (K-59/G-513) | Cheongju | KR |
+| CJJ | RKTU | Cheongju International Airport | Cheongju | KR |
 | CJL | OPCH | Chitral Airport | Chitral | PK |
 | CJM | VTSE | Chumphon Airport | Chumphon | TH |
 | CJS | MMCS | Abraham González International Airport | Ciudad Juárez | MX |
@@ -775,7 +776,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | COO | DBBB | Cotonou Cadjehoun International Airport | Cotonou | BJ |
 | COQ | ZMCD | Choibalsan Airport |  | MN |
 | COR | SACO | Ingeniero Aeronáutico Ambrosio L.V. Taravella International Airport | Cordoba | AR |
-| COS | KCOS | City of Colorado Springs Municipal Airport | Colorado Springs | US |
+| COS | KCOS | Colorado Springs Airport | Colorado Springs | US |
 | COU | KCOU | Columbia Regional Airport | Columbia | US |
 | COV | LTDB | Çukurova International Airport | Tarsus | TR |
 | CPC | SAZY | Aviador C. Campos Airport | Chapelco/San Martin de los Andes | AR |
@@ -1487,14 +1488,14 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | HDG | ZBHD | Handan Airport | Handan | CN |
 | HDM | OIHH | Hamadan Airport | Hamadan | IR |
 | HDN | KHDN | Yampa Valley Airport | Hayden | US |
-| HDS | FAHT | Eastgate Airport / Air Force Base Hoedspruit | Hoedspruit | ZA |
+| HDS | FAHS | Eastgate Airport / Air Force Base Hoedspruit | Hoedspruit | ZA |
 | HDY | VTSS | Hat Yai International Airport | Hat Yai | TH |
 | HEA | OAHR | Herat - Khwaja Abdullah Ansari International Airport | Guzara | AF |
 | HEH | VYHH | Heho Airport | Heho | MM |
 | HEK | ZYHE | Heihe Aihui Airport | Heihe | CN |
 | HEL | EFHK | Helsinki Vantaa Airport | Helsinki (Vantaa) | FI |
 | HER | LGIR | Heraklion International Nikos Kazantzakis Airport | Heraklion | GR |
-| HET | ZBHH | Hohhot Baita International Airport | Hohhot | CN |
+| HET | ZBHH | Hohhot Shengle International Airport | Hohhot | CN |
 | HFA | LLHA | Uri Michaeli Haifa International Airport | Haifa | IL |
 | HFD | KHFD | Hartford Brainard Airport | Hartford | US |
 | HFE | ZSOF | Hefei Xinqiao International Airport | Hefei | CN |
@@ -1551,6 +1552,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | HNL | PHNL | Daniel K. Inouye International Airport | Honolulu, Oahu | US |
 | HNM | PHHN | Hana Airport | Hana | US |
 | HNS | PAHN | Haines Airport | Haines | US |
+| HNY | ZGHY | Hengyang Nanyue Airport | Hengyang | CN |
 | HOB | KHOB | Lea County Regional Airport | Hobbs | US |
 | HOF | OEAH | Al-Ahsa International Airport | Hofuf | SA |
 | HOG | MUHG | Frank Pais International Airport | Holguin | CU |
@@ -1743,6 +1745,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | ITO | PHTO | Hilo International Airport | Hilo | US |
 | IUE | NIUE | Niue International Airport | Alofi | NU |
 | IVC | NZNV | Invercargill Airport | Invercargill | NZ |
+| IVD | WALK | Nusantara International Airport | Nusantara | ID |
 | IVL | EFIV | Ivalo Airport | Ivalo | FI |
 | IVR | YIVL | Inverell Airport | Inverell | AU |
 | IWA | UUBI | Ivanovo South Airport | Ivanovo | RU |
@@ -2336,7 +2339,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | MAY | MYAB | Clarence A. Bain Airport | Mangrove Cay | BS |
 | MAZ | TJMZ | Eugenio Maria De Hostos Airport | Mayaguez | PR |
 | MBA | HKMO | Moi International Airport | Mombasa | KE |
-| MBD | FAMM | Mmabatho International Airport | Mafeking | ZA |
+| MBD | FAMM | George Dick Montshioa Airport | Mafeking | ZA |
 | MBE | RJEB | Monbetsu Airport | Monbetsu | JP |
 | MBG | KMBG | Mobridge Municipal Airport | Mobridge | US |
 | MBI | HTGW | Songwe Airport | Mbeya | TZ |
@@ -2740,7 +2743,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | NQN | SAZN | Presidente Perón International Airport | Neuquén | AR |
 | NQT | EGBN | Nottingham City Airport | Nottingham, Nottinghamshire | GB |
 | NQX | KNQX | Naval Air Station Key West/Boca Chica Field | Key West | US |
-| NQY | EGHQ | Cornwall Airport Newquay | Newquay | GB |
+| NQY | EGHQ | Cornwall Airport Newquay | Newquay, Cornwall | GB |
 | NQZ | UACC | Nursultan Nazarbayev International Airport | Astana | KZ |
 | NRA | YNAR | Narrandera Airport | Narrandera | AU |
 | NRB | KNRB | Naval Station Mayport / Admiral David L McDonald Field | Jacksonville | US |
@@ -3394,7 +3397,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | SCU | MUCU | Antonio Maceo International Airport | Santiago | CU |
 | SCV | LRSV | Suceava Ștefan cel Mare International Airport | Suceava | RO |
 | SCW | UUYY | Syktyvkar Airport | Syktyvkar | RU |
-| SDB | FALW | Langebaanweg Airport | Langebaanweg | ZA |
+| SDB | FALW | Langebaanweg Air Force Base | Langebaanweg | ZA |
 | SDD | FNUB | Lubango Mukanka International Airport | Lubango | AO |
 | SDE | SANE | Vicecomodoro Angel D. La Paz Aragonés Airport | Santiago del Estero | AR |
 | SDF | KSDF | Louisville Muhammad Ali International Airport | Louisville | US |
@@ -4492,7 +4495,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | YYC | CYYC | Calgary International Airport | Calgary | CA |
 | YYD | CYYD | Smithers Airport | Smithers | CA |
 | YYE | CYYE | Fort Nelson Airport | Fort Nelson | CA |
-| YYF | CYYF | Penticton Airport | Penticton | CA |
+| YYF | CYYF | Penticton Regional Airport | Penticton | CA |
 | YYG | CYYG | Charlottetown Airport | Charlottetown | CA |
 | YYJ | CYYJ | Victoria International Airport | Victoria | CA |
 | YYL | CYYL | Lynn Lake Airport | Lynn Lake | CA |
