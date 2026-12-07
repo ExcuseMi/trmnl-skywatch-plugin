@@ -1,6 +1,6 @@
 # SkyWatch Airport List
 
-Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-12-06.
+Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-12-07.
 
 **4571 airports** across 235 countries.
 
@@ -859,7 +859,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | CXA | SVCD | Caicara del Orinoco Airport |  | VE |
 | CXB | VGCB | Cox's Bazar Airport | Cox's Bazar | BD |
 | CXI | PLCH | Cassidy International Airport | Kiritimati | KI |
-| CXJ | SBCX | Hugo Cantergiani Regional Airport | Caxias Do Sul | BR |
+| CXJ | SBCX | Hugo Cantergiani Regional Airport | Caxias do Sul | BR |
 | CXO | KCXO | Conroe-North Houston Regional Airport | Houston | US |
 | CXP | WAHL | Tunggul Wulung Airport | Cilacap | ID |
 | CXR | VVCR | Cam Ranh International Airport / Cam Ranh Air Base | Nha Trang/nha Trang aiurportCam Ranh | VN |
@@ -2888,7 +2888,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | OSD | ESNZ | Åre Östersund Airport | Östersund | SE |
 | OSH | KOSH | Wittman Regional Airport | Oshkosh | US |
 | OSI | LDOS | Osijek Airport | Osijek(Klisa) | HR |
-| OSL | ENGM | Oslo-Gardermoen International Airport | Oslo (Gardermoen) | NO |
+| OSL | ENGM | Oslo Airport | Oslo (Gardermoen) | NO |
 | OSM | ORBM | Mosul International Airport | Mosul | IQ |
 | OSN | RKSO | Osan Air Base | Pyeongtaek | KR |
 | OSR | LKMT | Leoš Janáček Airport Ostrava | Mošnov | CZ |
