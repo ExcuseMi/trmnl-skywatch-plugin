@@ -1,8 +1,8 @@
 # SkyWatch Airport List
 
-Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-12-09.
+Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-12-10.
 
-**4571 airports** across 235 countries.
+**4572 airports** across 235 countries.
 
 | IATA | ICAO | Airport | City | Country |
 |------|------|---------|------|---------|
@@ -1045,6 +1045,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | EAS | LESO | San Sebastián Airport | Hondarribia | ES |
 | EAT | KEAT | Pangborn Memorial Airport | Wenatchee | US |
 | EAU | KEAU | Chippewa Valley Regional Airport | Eau Claire | US |
+| EAX | SMEG | Eduard Alexander Gummels Airport | Kwatta | SR |
 | EBA | LIRJ | Marina di Campo Airport | Campo nell'Elba (LI) | IT |
 | EBB | HUEN | Entebbe International Airport | Entebbe | UG |
 | EBD | HSOB | El-Obeid Airport | El-Obeid | SD |
