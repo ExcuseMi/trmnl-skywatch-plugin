@@ -1,8 +1,8 @@
 # SkyWatch Airport List
 
-Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-12-12.
+Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-12-13.
 
-**4572 airports** across 235 countries.
+**4571 airports** across 235 countries.
 
 | IATA | ICAO | Airport | City | Country |
 |------|------|---------|------|---------|
@@ -2798,7 +2798,6 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | OAI | OAIX | Bagram Airfield | Bagram | AF |
 | OAJ | KOAJ | Albert J Ellis Airport | Richlands | US |
 | OAK | KOAK | Oakland San Francisco Bay Airport | Oakland | US |
-| OAM | NZOU | Oamaru Airport |  | NZ |
 | OAX | MMOX | Xoxocotlán International Airport | Oaxaca | MX |
 | OBF | EDMO | Oberpfaffenhofen Airport | Weßling | DE |
 | OBO | RJCB | Tokachi-Obihiro Airport | Obihiro | JP |
