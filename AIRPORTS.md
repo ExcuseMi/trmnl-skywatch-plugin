@@ -1,8 +1,8 @@
 # SkyWatch Airport List
 
-Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-12-13.
+Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-12-14.
 
-**4571 airports** across 235 countries.
+**4573 airports** across 235 countries.
 
 | IATA | ICAO | Airport | City | Country |
 |------|------|---------|------|---------|
@@ -2032,6 +2032,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | KSK | ESKK | Karlskoga Airport | Karlskoga | SE |
 | KSL | HSKA | Kassala Airport | Kassala | SD |
 | KSN | UAUU | Kostanay International Airport | Kostanay | KZ |
+| KSQ | UZSK | Karshi Airport | Karshi | UZ |
 | KSU | ENKB | Kristiansund Airport, Kvernberget | Kvernberget | NO |
 | KSY | LTCF | Kars Airport | Kars | TR |
 | KSZ | ULKK | Kotlas Airport | Kotlas | RU |
@@ -2800,6 +2801,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | OAK | KOAK | Oakland San Francisco Bay Airport | Oakland | US |
 | OAX | MMOX | Xoxocotlán International Airport | Oaxaca | MX |
 | OBF | EDMO | Oberpfaffenhofen Airport | Weßling | DE |
+| OBI | SBTS | Tiriós Airport | Aldeia Tiriós | BR |
 | OBO | RJCB | Tokachi-Obihiro Airport | Obihiro | JP |
 | OBS | LFHO | Aubenas-South Ardèche Airport | Lanas, Ardèche | FR |
 | OCA | 07FA | Ocean Reef Club Airport | Key Largo | US |
@@ -3912,7 +3914,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | TVC | KTVC | Cherry Capital Airport | Traverse City | US |
 | TVF | KTVF | Thief River Falls Regional Airport | Thief River Falls | US |
 | TVL | KTVL | Lake Tahoe Airport | South Lake Tahoe | US |
-| TVT | UZTP | Tashkent-Khumo International Airport | Tashkent | UZ |
+| TVT | UZTP | Tashkent-Humo International Airport | Tashkent | UZ |
 | TVY | VYDW | Dawei Airport | Dawei | MM |
 | TWF | KTWF | Joslin Field Magic Valley Regional Airport | Twin Falls | US |
 | TWT | RPMN | Sanga Sanga Airport | Bongao | PH |
