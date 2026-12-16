@@ -1,5 +1,7 @@
 import os
 import re
+import sqlite3
+import tarfile
 import asyncio
 import csv
 import io
@@ -588,11 +590,85 @@ async def fetch_planes(lat: float, lon: float, show_ground: bool):
 
 
 # ---------------------------------------------------------------------------
-# Route lookup (adsbdb.com)
+# Route lookup: Virtual Radar Server standing data (CC0, refreshed daily), adsbdb.com as fallback
 # ---------------------------------------------------------------------------
 
+VRS_URL     = 'https://codeload.github.com/vradarserver/standing-data/tar.gz/refs/heads/main'
+VRS_DB      = Path(os.getenv('VRS_DB', '/tmp/vrs-standing-data.sqlite'))
+VRS_REFRESH = 24 * 3600
+_vrs_db: sqlite3.Connection | None = None
+
+
+def build_vrs_db(tgz: bytes, path: Path) -> tuple[int, int]:
+    """Routes and airports from the standing-data tarball into a fresh SQLite file (nothing extracted to disk)."""
+    tmp = path.with_suffix('.tmp')
+    tmp.unlink(missing_ok=True)
+    con = sqlite3.connect(tmp)
+    con.execute('CREATE TABLE routes (callsign TEXT PRIMARY KEY, codes TEXT NOT NULL)')
+    con.execute('CREATE TABLE airports (code TEXT PRIMARY KEY, icao TEXT, iata TEXT, name TEXT, '
+                'location TEXT, country TEXT, lat REAL, lon REAL)')
+    with tarfile.open(fileobj=io.BytesIO(tgz), mode='r:gz') as tf:
+        for m in tf:
+            parts = m.name.split('/')   # standing-data-main/<routes|airports>/schema-01/X/file.csv
+            if not m.isfile() or not m.name.endswith('.csv') or len(parts) < 4 or parts[2] != 'schema-01':
+                continue
+            rows = csv.DictReader(io.StringIO(tf.extractfile(m).read().decode('utf-8-sig')))
+            if parts[1] == 'routes':
+                con.executemany('INSERT OR REPLACE INTO routes VALUES (?, ?)',
+                                ((r['Callsign'], r['AirportCodes']) for r in rows if r.get('Callsign') and r.get('AirportCodes')))
+            elif parts[1] == 'airports':
+                def airport(r):
+                    try:
+                        return (r['Code'], r['ICAO'], r['IATA'], r['Name'], r['Location'], r['CountryISO2'],
+                                float(r['Latitude']), float(r['Longitude']))
+                    except (KeyError, TypeError, ValueError):
+                        return None
+                con.executemany('INSERT OR REPLACE INTO airports VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                                (a for a in map(airport, rows) if a))
+    con.commit()
+    counts = tuple(con.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0] for t in ('routes', 'airports'))
+    con.close()
+    os.replace(tmp, path)
+    return counts
+
+
+async def _background_vrs():
+    global _vrs_db
+    while True:
+        try:
+            async with httpx.AsyncClient(timeout=120.0, follow_redirects=True, headers={'User-Agent': USER_AGENT}) as client:
+                resp = await client.get(VRS_URL)
+            resp.raise_for_status()
+            routes, airports = await asyncio.to_thread(build_vrs_db, resp.content, VRS_DB)
+            _vrs_db = sqlite3.connect(f'file:{VRS_DB}?mode=ro', uri=True, check_same_thread=False)
+            logger.info(f"VRS standing data loaded: {routes} routes, {airports} airports")
+            await asyncio.sleep(VRS_REFRESH)
+        except Exception as e:
+            logger.warning(f"VRS standing data refresh failed: {type(e).__name__}: {e}; retrying in 1 h")
+            await asyncio.sleep(3600)
+
+
+def vrs_route(callsign: str) -> dict | None:
+    """{'airports': [...], 'source': 'vrs'} for every stop of the callsign's route, or None."""
+    if _vrs_db is None:
+        return None
+    row = _vrs_db.execute('SELECT codes FROM routes WHERE callsign = ?', (callsign,)).fetchone()
+    if not row:
+        return None
+    airports = []
+    for code in row[0].split('-'):
+        a = _vrs_db.execute('SELECT icao, iata, name, location, country, lat, lon FROM airports WHERE code = ?',
+                            (code,)).fetchone()
+        if not a:
+            return None
+        icao, iata, name, location, country, lat, lon = a
+        airports.append({'icao': icao or code, 'code': iata or icao or code, 'name': name or '',
+                         'municipality': location or '', 'country': country or '', 'lat': lat, 'lon': lon})
+    return {'airports': airports, 'source': 'vrs'} if len(airports) >= 2 else None
+
+
 def route_key(callsign: str) -> str:
-    return f"skywatch:route:{callsign.strip().lower()}"
+    return f"skywatch:route2:{callsign.strip().lower()}"   # route2: multi-stop format (VRS), see _route_legs
 
 
 def _valid_callsign(cs: str) -> bool:
@@ -610,6 +686,11 @@ async def fetch_route(callsign: str) -> tuple[dict | None, bool]:
     raw = await redis_client.get(key)
     if raw is not None:
         return json.loads(raw), True
+
+    route = vrs_route(callsign)
+    if route:
+        await redis_client.setex(key, ROUTE_CACHE_TTL, json.dumps(route))
+        return route, False
 
     global _adsbdb_backoff_until
     if time.monotonic() < _adsbdb_backoff_until:
@@ -640,8 +721,8 @@ async def fetch_route(callsign: str) -> tuple[dict | None, bool]:
                         'lon':          a.get('longitude'),
                     }
                 route = {
-                    'origin':      airport_info(data.get('origin') or {}),
-                    'destination': airport_info(data.get('destination') or {}),
+                    'airports': [airport_info(data.get('origin') or {}), airport_info(data.get('destination') or {})],
+                    'source':   'adsbdb',
                 }
                 await redis_client.setex(key, ROUTE_CACHE_TTL, json.dumps(route))
                 return route, False
@@ -653,22 +734,58 @@ async def fetch_route(callsign: str) -> tuple[dict | None, bool]:
     return None, False
 
 
-ROUTE_MAX_DETOUR_NM   = 100.0   # route data (adsbdb) is often for another leg of a reused callsign
+ROUTE_MAX_DETOUR_NM   = 100.0   # route data is per callsign; a reused callsign can be on another leg or flight
 ROUTE_MAX_DETOUR_FRAC = 0.25    # long-haul flights legitimately stray from the great circle
+ROUTE_NEAR_AIRPORT_NM = 30.0    # near an airport the track says little about where the aircraft is going
 
 
-def _route_plausible(plane: dict, route: dict) -> bool:
-    """False when the aircraft's position doesn't fit the route: going origin -> aircraft -> destination
-    would add more than max(100 nm, 25 % of the route). Unknown coordinates count as plausible."""
+def _bearing(lat1, lon1, lat2, lon2) -> float:
+    p1, p2, dl = math.radians(lat1), math.radians(lat2), math.radians(lon2 - lon1)
+    y = math.sin(dl) * math.cos(p2)
+    x = math.cos(p1) * math.sin(p2) - math.sin(p1) * math.cos(p2) * math.cos(dl)
+    return math.degrees(math.atan2(y, x)) % 360
+
+
+def _route_legs(route: dict) -> list:
+    aps = route.get('airports') or [route.get('origin'), route.get('destination')]   # old cache format
+    return [(a, b) for a, b in zip(aps, aps[1:]) if a and b]
+
+
+def _pick_leg(plane: dict, route: dict) -> dict | None:
+    """The leg of the route the aircraft is on, as {'origin', 'destination'}, or None when its position fits no leg:
+    flying origin -> aircraft -> destination would add more than max(100 nm, 25 % of the leg). Among fitting legs,
+    one the aircraft is heading towards wins, then the smallest detour. A single leg without coordinates is kept."""
+    legs = _route_legs(route)
     try:
-        o, d = route['origin'], route['destination']
-        olat, olon, dlat, dlon = float(o['lat']), float(o['lon']), float(d['lat']), float(d['lon'])
         plat, plon = float(plane['lat']), float(plane['lon'])
     except (KeyError, TypeError, ValueError):
-        return True
-    direct = haversine_nm(olat, olon, dlat, dlon)
-    detour = haversine_nm(olat, olon, plat, plon) + haversine_nm(plat, plon, dlat, dlon) - direct
-    return detour <= max(ROUTE_MAX_DETOUR_NM, ROUTE_MAX_DETOUR_FRAC * direct)
+        return {'origin': legs[0][0], 'destination': legs[0][1]} if len(legs) == 1 else None
+    best = None
+    for o, d in legs:
+        try:
+            olat, olon, dlat, dlon = float(o['lat']), float(o['lon']), float(d['lat']), float(d['lon'])
+        except (KeyError, TypeError, ValueError):
+            if len(legs) == 1:
+                return {'origin': o, 'destination': d}
+            continue
+        direct = haversine_nm(olat, olon, dlat, dlon)
+        to_o, to_d = haversine_nm(olat, olon, plat, plon), haversine_nm(plat, plon, dlat, dlon)
+        detour = to_o + to_d - direct
+        if detour > max(ROUTE_MAX_DETOUR_NM, ROUTE_MAX_DETOUR_FRAC * direct):
+            continue
+        away = 0
+        track, rate = plane.get('track'), plane.get('baro_rate')
+        if min(to_o, to_d) > ROUTE_NEAR_AIRPORT_NM:
+            if track is not None:
+                diff = abs((_bearing(plat, plon, dlat, dlon) - float(track) + 180) % 360 - 180)
+                away = int(diff > 90)
+        elif isinstance(rate, (int, float)) and abs(rate) >= 300:
+            # at a stop between two legs: climbing starts the next leg, descending ends this one
+            away = int((rate > 0) == (to_d < to_o))
+        key = (away, detour)
+        if best is None or key < best[0]:
+            best = (key, {'origin': o, 'destination': d})
+    return best[1] if best else None
 
 
 def _route_progress(plane: dict, route: dict) -> float | None:
@@ -737,10 +854,12 @@ async def enrich_with_routes(aircraft: list, route_display: str = 'codes') -> No
     for plane, route in zip(aircraft, routes):
         if not route:
             continue
-        if not _route_plausible(plane, route):
-            # Wrong leg or stale data: keep the aircraft, drop route, progress and distance-to-go (ETA)
+        leg = _pick_leg(plane, route)
+        if leg is None:
+            # Another flight on this callsign: keep the aircraft, drop route, progress and distance-to-go (ETA)
             implausible += 1
             continue
+        route = leg
         origin   = _airport_label(route.get('origin', {}), route_display)
         dest     = _airport_label(route.get('destination', {}), route_display)
         progress = _route_progress(plane, route)
@@ -925,6 +1044,7 @@ async def startup():
         asyncio.ensure_future(api_worker())
     asyncio.ensure_future(_background_ourairports())
     asyncio.ensure_future(_background_cities())
+    asyncio.ensure_future(_background_vrs())
     asyncio.ensure_future(_background_stats_logger())
 
     if not await redis_client.get(STATS_STARTED_AT_KEY):
