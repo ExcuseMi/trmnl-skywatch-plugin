@@ -207,6 +207,18 @@ RSpec.describe 'SkyWatch' do
     end
   end
 
+  # Issue #2: the backend drops a route that doesn't fit the aircraft's position (origin, dest, progress and
+  # dest_dist_nm all absent). The panel then keeps the aircraft but shows no route line, bar, distance or ETA.
+  it 'shows the aircraft without route, progress or ETA when the backend dropped its route' do
+    data = JSON.parse(File.read(File.join(__dir__, 'fixtures', 'skywatch.json')))
+    data['data']['ac'].each { |a| a.except!('origin', 'dest', 'progress', 'dest_dist_nm') if a['flight'] == 'RYR8CL' }
+    %w[radar xsection].each do |mode|
+      text = panel(cd_fields.merge('view' => mode), mocks: { 'https://trmnl.bettens.dev/skywatch*' => { json: data } })
+      expect(text).to include('RYR8CL', '6200 ft', 'Climbing')
+      expect(text).not_to include('CRL', 'BCN', '→', 'to go', 'ETA')
+    end
+  end
+
   it 'shows metres, km, km/h and m/s in metric' do
     text = panel(cd_fields.merge('unit' => 'metric'))
     expect(text).to include('1890 m', '459 km/h', '9.1 m/s', '10.1 km', '1069 km to go')
