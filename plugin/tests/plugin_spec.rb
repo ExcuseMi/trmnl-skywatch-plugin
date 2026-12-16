@@ -43,6 +43,28 @@ RSpec.describe 'SkyWatch' do
     match_recorded('radar-full-dark', radar_page('full', dark_mode: true))
   end
 
+  # The framework places the map's town names after each idle, clear of each other but not of our airport codes or
+  # aircraft tags. Over Belgium on og_png, "Charleroi" landed on the CRL code: the town name now gives way.
+  it 'hides a map town name that would cover an airport code or aircraft tag' do
+    screen = trmnl.render(view: 'full', device: 'og_png', mocks:, custom_fields:)
+    result = screen.evaluate(<<~JS)
+      (function () {
+        var ours = [].slice.call(document.querySelectorAll('[id^="sky-airport-cards-"] > div, [id^="sky-cards-"] > div'))
+          .map(function (e) { return e.getBoundingClientRect(); }).filter(function (r) { return r.width > 0; });
+        var shown = [].slice.call(document.querySelectorAll('.map__label')).filter(function (l) { return l.offsetWidth > 0; });
+        var clash = shown.filter(function (l) { var r = l.getBoundingClientRect();
+          return ours.some(function (o) { return r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top; }); });
+        return { shown: shown.length, clash: clash.map(function (l) { return l.textContent; }),
+                 hidden: [].slice.call(document.querySelectorAll('.map__label')).filter(function (l) { return l.style.display === 'none'; })
+                   .map(function (l) { return l.textContent; }) };
+      })()
+    JS
+    expect(result['clash']).to eq([])
+    expect(result['hidden']).to include('Charleroi')
+    expect(result['shown']).to be > 5   # only the colliding names go, the rest of the map stays labelled
+    expect(screen).to have_no_overlapping_text
+  end
+
   # ---- Cross-section view ---------------------------------------------------------------------------------------
   # No map in this mode, so the pixels are stable and compared (tests/snapshots/<os>/xsection-*.png). The test
   # browser draws the plugin dark (settings.yml dark_mode: yes), so the light variant renders a copy of the plugin

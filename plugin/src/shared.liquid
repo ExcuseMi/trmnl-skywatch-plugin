@@ -483,6 +483,31 @@
       renderAirports();
       renderCenter();
       renderPlanes();
+      hideCoveredMapLabels();
+    }
+
+    // The framework places the map's town names (.map__labels) after each idle, clear of each other but not of
+    // our airport codes, aircraft tags or the closest-aircraft panel. Where they meet, the town name gives way.
+    function hideCoveredMapLabels() {
+      var labels = mapEl.querySelectorAll('.map__label');
+      if (!labels.length) return;
+      var ours = [];
+      [airportCardsLayer, cardsLayer].forEach(function (layer) {
+        Array.prototype.forEach.call(layer.children, function (c) { ours.push(c.getBoundingClientRect()); });
+      });
+      Array.prototype.forEach.call(container.querySelectorAll('[data-closest-panel]'), function (c) { ours.push(c.getBoundingClientRect()); });
+      ours = ours.filter(function (r) { return r.width > 0 && r.height > 0; });
+      var pad = 2;
+      Array.prototype.forEach.call(labels, function (l) {
+        var r = l.getBoundingClientRect();
+        var hit = ours.some(function (o) {
+          return r.left < o.right + pad && r.right > o.left - pad && r.top < o.bottom + pad && r.bottom > o.top - pad;
+        });
+        if (hit) l.style.display = 'none';
+      });
+    }
+    if (window.MutationObserver) {
+      new MutationObserver(function () { hideCoveredMapLabels(); }).observe(mapEl, { childList: true, subtree: true });
     }
 
     var manualZoom = zoomSetting === 'auto' ? 9 : parseInt(zoomSetting, 10);
