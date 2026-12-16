@@ -1,6 +1,6 @@
 # SkyWatch Airport List
 
-Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-12-14.
+Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-12-16.
 
 **4573 airports** across 235 countries.
 
@@ -2801,11 +2801,11 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | OAK | KOAK | Oakland San Francisco Bay Airport | Oakland | US |
 | OAX | MMOX | Xoxocotlán International Airport | Oaxaca | MX |
 | OBF | EDMO | Oberpfaffenhofen Airport | Weßling | DE |
-| OBI | SBTS | Tiriós Airport | Aldeia Tiriós | BR |
+| OBI | SBTS | Óbidos/Tiriós Airport | Aldeia Tiriós | BR |
 | OBO | RJCB | Tokachi-Obihiro Airport | Obihiro | JP |
 | OBS | LFHO | Aubenas-South Ardèche Airport | Lanas, Ardèche | FR |
 | OCA | 07FA | Ocean Reef Club Airport | Key Largo | US |
-| OCC | SECO | Francisco De Orellana Airport | Coca | EC |
+| OCC | SECO | Francisco de Orellana Airport | Coca | EC |
 | OCE | KOXB | Ocean City Municipal Airport | Ocean City | US |
 | OCJ | MKBS | Ian Fleming International Airport | Boscobel | JM |
 | OCN | KOKB | Oceanside Municipal Airport | Oceanside | US |
