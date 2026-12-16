@@ -65,6 +65,7 @@
     var screenEl = container.closest('.screen');
     var darkMode = settingDark;
     var fg = darkMode ? '#ffffff' : '#000000';
+    var CS = skyColors(container, darkMode);   // null on grey screens
     var gridColor = darkMode ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.2)';
     var lineColor = darkMode ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)';
     var titleEl = document.querySelector('.title_bar .title');
@@ -72,6 +73,7 @@
     var FT = 0.3048;
 
     {% render "icons" %}
+{% render "colors" %}
 {% if cd == "true" %}{% render "panel" %}{% endif %}
     // The end labels of the horizontal axis (pure): left and right, or null where all bearings are folded together.
     var COMPASS16 = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
@@ -191,7 +193,7 @@
       base.setAttribute('width', onDark ? '8' : '4'); base.setAttribute('height', onDark ? '8' : '4'); base.setAttribute('fill', onDark ? '#000000' : '#ffffff');
       pat.appendChild(base);
       var dot = document.createElementNS(ns, 'rect');
-      dot.setAttribute('width', '2'); dot.setAttribute('height', '2'); dot.setAttribute('fill', onDark ? '#aaaaaa' : '#999999');
+      dot.setAttribute('width', '2'); dot.setAttribute('height', '2'); dot.setAttribute('fill', CS ? CS.fg : onDark ? '#aaaaaa' : '#999999');
       pat.appendChild(dot);
       if (onDark) {   // a second dot, staggered, so the dots read as dots and not as dashes
         var dot2 = dot.cloneNode(false);
@@ -472,10 +474,10 @@
       var drawBody = function (kind, cxp, cyp) {
         var g = el('g', { transform: 'translate(' + f1(cxp) + ',' + f1(cyp) + ')', 'data-xs-body': kind }, gridLayer);
         if (kind === 'sun') {
-          el('circle', { cx: 0, cy: 0, r: 5, fill: fg }, g);
+          el('circle', { cx: 0, cy: 0, r: 5, fill: CS && CS.sun ? CS.sun : fg }, g);
           for (var k = 0; k < 8; k++) {
             el('line', { x1: f1(7.5 * Math.cos(k * Math.PI / 4)), y1: f1(7.5 * Math.sin(k * Math.PI / 4)),
-              x2: f1(11 * Math.cos(k * Math.PI / 4)), y2: f1(11 * Math.sin(k * Math.PI / 4)), stroke: fg, 'stroke-width': 1.6 }, g);
+              x2: f1(11 * Math.cos(k * Math.PI / 4)), y2: f1(11 * Math.sin(k * Math.PI / 4)), stroke: CS && CS.sun ? CS.sun : fg, 'stroke-width': 1.6 }, g);
           }
         } else {
           var r = 8, kf = phaseNow.fraction;
@@ -561,10 +563,10 @@
       if (it.dim) { g.setAttribute('opacity', '0.5'); g.setAttribute('data-xs-dim', '1'); }
       if (c.ground) g.setAttribute('data-xs-ground', '1');
       if (c.emerg) {
-        el('circle', { cx: 0, cy: 0, r: iconHalf + 6, fill: 'none', stroke: fg, 'stroke-width': 3, 'stroke-dasharray': '4 3' }, g);
+        el('circle', { cx: 0, cy: 0, r: iconHalf + 6, fill: 'none', stroke: CS ? CS.emergency : fg, 'stroke-width': 3, 'stroke-dasharray': '4 3' }, g);
       }
       if (panelRes && panelRes.ref === p) {
-        el('circle', { cx: 0, cy: 0, r: iconHalf + 3, fill: 'none', stroke: fg, 'stroke-width': 2, 'data-closest-marker': '1' }, g);
+        el('circle', { cx: 0, cy: 0, r: iconHalf + 3, fill: 'none', stroke: CS ? CS.accent : fg, 'stroke-width': 2, 'data-closest-marker': '1' }, g);
         // a solid connector from the ring to the panel's border, in the panel's border colour, under the icons
         var cn = connectorPoints(it.x, it.y, iconHalf + 3, panelRes.rect);
         el('line', { x1: f1(cn.x1), y1: f1(cn.y1), x2: f1(cn.x2), y2: f1(cn.y2), stroke: panelRes.border,
@@ -575,7 +577,8 @@
       var href = '#icon-' + getIconKey(p) + '-' + instanceId;
       var ou = el('use', { width: 24, height: 24, x: -12, y: -12, fill: 'none', stroke: '#000000', 'stroke-width': 2.5 }, inner);
       ou.setAttributeNS('http://www.w3.org/1999/xlink', 'href', href);
-      var use = el('use', { width: 24, height: 24, x: -12, y: -12, fill: c.emerg ? '#ffffff' : altPlaneColor(c), stroke: 'none' }, inner);
+      var use = el('use', { width: 24, height: 24, x: -12, y: -12, stroke: 'none',
+        fill: CS ? (c.emerg ? CS.emergency : CS.plane(c.ground, c.ft)) : c.emerg ? '#ffffff' : altPlaneColor(c) }, inner);
       use.setAttributeNS('http://www.w3.org/1999/xlink', 'href', href);
     });
 
@@ -693,8 +696,10 @@
 
       var card = document.createElement('div');
       card.setAttribute('data-xs-tag', (p.flight || p.r || p.t || '?'));
-      card.style.cssText = 'position:absolute;left:-9999px;top:0;background:' + altBgColor(c.ft) +
-        ';border:1px solid rgba(255,255,255,0.35);border-radius:5px;padding:2px 5px;font-family:' + labelFont + ';white-space:nowrap;';
+      // colour screens: solid black tags (red for an emergency) with plain white text, no greys to dither
+      var ink = CS && squawkLabel ? CS.emergencyText : '#ffffff';
+      card.style.cssText = 'position:absolute;left:-9999px;top:0;background:' + (CS ? (squawkLabel ? CS.emergency : '#000000') : altBgColor(c.ft)) +
+        ';border:1px solid ' + (CS ? ink : 'rgba(255,255,255,0.35)') + ';border-radius:5px;padding:2px 5px;font-family:' + labelFont + ';white-space:nowrap;';
       function addRow(str, weight, color) {
         var d = document.createElement('div');
         d.textContent = str;
@@ -702,10 +707,10 @@
         if (weight) d.style.fontWeight = weight;
         card.appendChild(d);
       }
-      if (squawkLabel) addRow(squawkLabel, 'bold', '#ffffff');
-      addRow(line1, 'bold', '#ffffff');
-      addRow(line2, null, '#ffffff');
-      if (route) addRow(route, null, '#aaaaaa');
+      if (squawkLabel) addRow(squawkLabel, 'bold', ink);
+      addRow(line1, 'bold', ink);
+      addRow(line2, null, ink);
+      if (route) addRow(route, null, CS ? ink : '#aaaaaa');
       cardsLayer.appendChild(card);
       var cw = card.offsetWidth, ch = card.offsetHeight;
 

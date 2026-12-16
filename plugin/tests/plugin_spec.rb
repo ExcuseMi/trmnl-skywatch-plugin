@@ -859,4 +859,131 @@ RSpec.describe 'SkyWatch' do
       expect(radar_page(layout)[/function altPlaneColor.*?\n      \}/m]).to include("return '#ffffff'")
     end
   end
+
+  # ---- Colour screens ------------------------------------------------------------------------------------------
+  # TRMNL Frame, OG B/W/R/Y, Inky Impression and others have a palette without greys, so greys dither. There SkyWatch
+  # draws in the palette's own colours (src/shared.liquid, template colors); grey screens keep the grey design.
+  COLOR_SCREENS = { '6a' => 'seeed_e1002', '7a' => 'inky_impression_7_3', '4bwry' => 'og_bwry', '3bwr' => 'waveshare_7_5_bwr', '3bwy' => 'byod_custom' }.freeze
+  HEX = { red: '#ff0000', yellow: '#ffff00', green: '#00ff00', blue: '#0000ff', orange: '#ffa500' }.freeze
+
+  def color_screen(palette, fields, mocks: self.mocks)
+    trmnl.render(view: 'full', device: COLOR_SCREENS.fetch(palette), palette: "color-#{palette}", mocks:, custom_fields: fields)
+  end
+
+  def rgb(hex) = "rgb(#{hex[1..].scan(/../).map { it.to_i(16) }.join(', ')})"
+
+  # The colour SkyWatch gives an aircraft on a palette: the same rules as skyColors() in the template.
+  def expected_fill(palette, dark, alt, emergency)
+    return palette == '3bwy' ? HEX[:yellow] : HEX[:red] if emergency
+    fg = dark ? '#ffffff' : '#000000'
+    ground = alt == 'ground'
+    ft = ground ? 0 : alt.to_f
+    if %w[6a 7a].include?(palette)
+      return HEX[:blue] if ground
+      return HEX[:green] if ft < 10_000
+      return(dark ? HEX[:yellow] : (palette == '7a' ? HEX[:orange] : fg)) if ft < 25_000
+      return fg
+    end
+    dark && palette.include?('y') && (ground || ft < 10_000) ? HEX[:yellow] : fg
+  end
+
+  XS_FILLS_JS = <<~JS
+    [].map.call(document.querySelectorAll('[data-xs-plane]'), function (g) {
+      var uses = g.querySelectorAll('use'); return [g.getAttribute('data-xs-plane'), uses[uses.length - 1].getAttribute('fill')]; })
+  JS
+  TAG_COLORS_JS = <<~JS
+    [].map.call(document.querySelectorAll('[data-xs-tag], [id^="sky-cards-"] > div'), function (t) {
+      return [t.textContent, getComputedStyle(t).backgroundColor, [].map.call(t.children, function (r) { return getComputedStyle(r).color; })]; })
+  JS
+
+  %w[6a 7a 4bwry 3bwr 3bwy].each do |palette|
+    it "colours each aircraft by altitude in the cross-section (#{palette})" do
+      screen = color_screen(palette, xs_fields)
+      expect(screen.problems).to be_empty
+      alts = fixture['data']['ac'].to_h { [it['flight'].to_s.empty? ? it['r'] : it['flight'], it] }
+      fills = screen.evaluate(XS_FILLS_JS)
+      expect(fills.size).to be > 5
+      fills.each do |name, fill|
+        a = alts.fetch(name)
+        next if a['alt_baro'] != 'ground' && [10_000, 25_000].any? { (a['alt_baro'].to_f - it).abs < 600 }   # field-elevation margin
+        expect(fill.downcase).to eq(expected_fill(palette, true, a['alt_baro'], a['squawk'] == '7700')), "#{name} at #{a['alt_baro']}"
+      end
+    end
+  end
+
+  it 'draws the emergency in red: ring, icon and tag, white text (6a)' do
+    screen = color_screen('6a', xs_fields)
+    ring = screen.evaluate("document.querySelector('[data-xs-plane=\"DLH4AB\"] circle[stroke-dasharray]').getAttribute('stroke')")
+    expect(ring).to eq(HEX[:red])
+    mayday = screen.evaluate(TAG_COLORS_JS).find { it[0].include?('MAYDAY') }
+    expect(mayday[1]).to eq(rgb(HEX[:red]))
+    expect(mayday[2].uniq).to eq([rgb('#ffffff')])
+  end
+
+  it 'draws the emergency tag in yellow with black text when the palette has no red (3bwy)' do
+    mayday = color_screen('3bwy', xs_fields).evaluate(TAG_COLORS_JS).find { it[0].include?('MAYDAY') }
+    expect(mayday[1]).to eq(rgb(HEX[:yellow]))
+    expect(mayday[2].uniq).to eq([rgb('#000000')])
+  end
+
+  %w[radar xsection].each do |mode|
+    it "keeps greys out of tags and the panel on a colour screen (#{mode})" do
+      screen = color_screen('6a', cd_fields.merge('view' => mode))
+      tags = screen.evaluate(TAG_COLORS_JS).reject { it[1] == 'rgba(0, 0, 0, 0)' }
+      expect(tags.size).to be > 3
+      tags.each do |text, bg, rows|
+        expect([rgb('#000000'), rgb(HEX[:red])]).to include(bg), text
+        expect(rows.uniq).to eq([rgb('#ffffff')]), text
+      end
+      greys = screen.evaluate(<<~JS)
+        [].filter.call(document.querySelectorAll('[data-closest-panel] *'), function (e) {
+          var c = getComputedStyle(e).color.match(/\\d+/g).map(Number);
+          return e.textContent.trim() && e.children.length === 0 && c[0] === c[1] && c[1] === c[2] && c[0] > 0 && c[0] < 255; })
+          .map(function (e) { return e.textContent; })
+      JS
+      expect(greys).to eq([])
+    end
+  end
+
+  it 'gives the closest aircraft one accent: ring, connector and panel border (radar on a dark map: yellow)' do
+    screen = color_screen('6a', cd_fields)
+    marker = screen.evaluate("document.querySelector('[data-closest-marker]').getAttribute('stroke')")
+    connector = screen.evaluate("document.querySelector('[data-closest-connector]').getAttribute('stroke')")
+    border = screen.evaluate("getComputedStyle(document.querySelector('[data-closest-panel]')).borderTopColor")
+    expect([marker, connector]).to eq([HEX[:yellow], HEX[:yellow]])
+    expect(border).to eq(rgb(HEX[:yellow]))
+  end
+
+  it 'uses blue for the accent and black tags on the light map (6a)' do
+    screen = color_screen('6a', cd_fields.merge('map_theme' => 'light'))
+    expect(screen.evaluate("document.querySelector('[data-closest-marker]').getAttribute('stroke')")).to eq(HEX[:blue])
+    expect(screen.evaluate(TAG_COLORS_JS).map { it[1] }.uniq - [rgb(HEX[:red])]).to eq([rgb('#000000')])
+  end
+
+  it 'draws the sun in yellow on a colour screen' do
+    sun = color_screen('6a', sm_fields, mocks: noon).evaluate("document.querySelector('[data-xs-body=\"sun\"] circle').getAttribute('fill')")
+    expect(sun).to eq(HEX[:yellow])
+  end
+
+  it 'keeps grey screens grey: no palette colour on an aircraft, tag or panel' do
+    %w[radar xsection].each do |mode|
+      screen = trmnl.render(view: 'full', device: 'og_plus', mocks:, custom_fields: cd_fields.merge('view' => mode))
+      fills = screen.evaluate("[].map.call(document.querySelectorAll('use[stroke=\"none\"], [data-closest-marker], [data-closest-connector]'), function (u) { return u.getAttribute('fill') !== 'none' ? u.getAttribute('fill') : u.getAttribute('stroke'); })")
+      expect(fills.compact.map(&:downcase) & HEX.values).to eq([]), mode
+      backgrounds = screen.evaluate(TAG_COLORS_JS).map { it[1] }
+      expect(backgrounds.map { it.scan(/\d+/).first(3).uniq.size }.uniq).to eq([1]), mode   # r = g = b: grey
+    end
+  end
+
+  %w[6a 4bwry].each do |palette|
+    it "draws the colour cross-section (#{palette})" do
+      expect(color_screen(palette, cd_fields.merge('view' => 'xsection'))).to match_snapshot("xsection-color-#{palette}")
+    end
+  end
+
+  context 'on colour screens' do
+    it_behaves_like 'a publishable recipe',
+                    screens: [{ device: 'seeed_e1002', palette: 'color-6a' }, { device: 'og_bwry', palette: 'color-4bwry' }],
+                    dark_mode_screen: { device: 'seeed_e1002', palette: 'color-6a' }, option_screens: []
+  end
 end
