@@ -263,7 +263,39 @@
       if (cat.startsWith('C')) return 'CAT_C0';
       return 'CAT_A0';
     }
-
+// Colour screens (TRMNL Frame, OG B/W/R/Y, Inky Impression, ...) have no greys: a grey would dither into
+    // speckles. skyColors() is null on grey screens, which keep the grey design untouched; on a colour screen it gives
+    // the palette's own colours in SkyWatch's roles. The palette comes from the screen's screen--color-* class.
+    function skyColors(el, dark) {
+      var scr = el && el.closest ? el.closest('.screen') : null;
+      var m = scr && /(?:^|\s)screen--color-(3bwr|3bwy|4bwry|6a|7a)(?:\s|$)/.exec(scr.className);
+      if (!m) return null;
+      var hues = { '3bwr': 'r', '3bwy': 'y', '4bwry': 'ry', '6a': 'rgby', '7a': 'rgbyo' }[m[1]];
+      var pick = function (h, hex) { return hues.indexOf(h) >= 0 ? hex : null; };
+      var red = pick('r', '#ff0000'), yellow = pick('y', '#ffff00'), green = pick('g', '#00ff00'),
+          blue = pick('b', '#0000ff'), orange = pick('o', '#ffa500');
+      var fg = dark ? '#ffffff' : '#000000';
+      var emergency = red || yellow;
+      return {
+        palette: m[1], fg: fg,
+        emergency: emergency,                                   // squawk 7500/7600/7700: ring, icon and tag
+        emergencyText: emergency === red ? '#ffffff' : '#000000',
+        accent: (dark ? (yellow || green) : (blue || green)) || fg,   // the closest aircraft: ring, connector, panel
+        sun: yellow,
+        // Aircraft by altitude (ft). 6 and 7 colours: ground blue, low green, middle yellow (orange on light
+        // maps), high the foreground. 4 colours on a dark map: ground and low in yellow. Otherwise the foreground.
+        plane: function (ground, ft) {
+          if (green && blue) {
+            if (ground) return blue;
+            if (ft < 10000) return green;
+            if (ft < 25000) return dark ? yellow : (orange || fg);
+            return fg;
+          }
+          if (dark && yellow && (ground || ft < 10000)) return yellow;
+          return fg;
+        }
+      };
+    }
     function renderPlanes() {
       var layer = container.querySelector('#sky-planes-' + instanceId);
       if (!layer) return;
@@ -272,6 +304,7 @@
       var planeColor = useDark ? '#ffffff' : '#000000';
       var lineColor = useDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.35)';
       var iconHalf = 12 * sc;
+      var CS = skyColors(container, darkMode);
 
       // Pass 1: collect visible planes, dropping duplicates that overlap in pixel space
       var visible = [];
@@ -358,7 +391,7 @@
           ring.setAttribute('cy', pos.y.toFixed(0));
           ring.setAttribute('r', (iconHalf + 6).toFixed(0));
           ring.setAttribute('fill', 'none');
-          ring.setAttribute('stroke', '#000000');
+          ring.setAttribute('stroke', CS ? CS.emergency : '#000000');
           ring.setAttribute('stroke-width', '3');
           ring.setAttribute('stroke-dasharray', '4 3');
           if (outlineLayer) outlineLayer.appendChild(ring);
@@ -378,7 +411,8 @@
         use.setAttributeNS('http://www.w3.org/1999/xlink', 'href', '#icon-'+iconKey+'-'+instanceId);
         use.setAttribute('width','24'); use.setAttribute('height','24');
         use.setAttribute('x','-12'); use.setAttribute('y','-12');
-        use.setAttribute('fill', SQUAWK_LABELS[p.squawk] ? '#ffffff' : altPlaneColor(p.alt_baro));
+        use.setAttribute('fill', CS ? (SQUAWK_LABELS[p.squawk] ? CS.emergency : CS.plane(p.alt_baro === 'ground' || p.alt_baro == null, unit === 'imperial' ? +p.alt_baro : +p.alt_baro / 0.3048))
+          : SQUAWK_LABELS[p.squawk] ? '#ffffff' : altPlaneColor(p.alt_baro));
         use.setAttribute('stroke', 'none');
         g.appendChild(use);
         layer.appendChild(g);
@@ -393,10 +427,12 @@
           var squawkLabel = SQUAWK_LABELS[p.squawk] || '';
           if (!lbl && !desc && !squawkLabel && !routeStr) return;
 
-          var bgColor = altBgColor(p.alt_baro);
+          // colour screens: solid black tags (red for an emergency) with plain white text, no greys to dither
+          var bgColor = CS ? (squawkLabel ? CS.emergency : '#000000') : altBgColor(p.alt_baro);
+          var ink = CS && squawkLabel ? CS.emergencyText : '#ffffff';
           var card = document.createElement('div');
           card.style.cssText = 'position:absolute;left:-9999px;top:0;background:' + bgColor +
-            ';border:1px solid rgba(255,255,255,0.35);border-radius:5px;padding:2px 5px;font-family:' + labelFont + ';white-space:nowrap;';
+            ';border:1px solid ' + (CS ? ink : 'rgba(255,255,255,0.35)') + ';border-radius:5px;padding:2px 5px;font-family:' + labelFont + ';white-space:nowrap;';
 
           function addRow(text, fontWeight, textColor) {
             var d = document.createElement('div');
@@ -408,23 +444,23 @@
             card.appendChild(d);
           }
 
-          if (squawkLabel) addRow(squawkLabel, 'bold', '#ffffff');
-          if (lbl) addRow(lbl, 'bold', '#ffffff');
-          if (desc) addRow(desc, null, '#cccccc');
+          if (squawkLabel) addRow(squawkLabel, 'bold', ink);
+          if (lbl) addRow(lbl, 'bold', ink);
+          if (desc) addRow(desc, null, CS ? ink : '#cccccc');
           if (routeStr) {
-            addRow(routeStr, null, '#aaaaaa');
+            addRow(routeStr, null, CS ? ink : '#aaaaaa');
             if (p.progress != null) {
               var barTrack = document.createElement('div');
-              barTrack.style.cssText = 'height:2px;background:#444444;border-radius:1px;margin:3px 0 2px;';
+              barTrack.style.cssText = 'height:2px;background:' + (CS ? bgColor : '#444444') + ';border-radius:1px;margin:3px 0 2px;';
               if (p.progress > 0) {
                 var barFill = document.createElement('div');
-                barFill.style.cssText = 'height:2px;background:#ffffff;border-radius:1px;width:' + Math.round(p.progress * 100) + '%;';
+                barFill.style.cssText = 'height:2px;background:' + ink + ';border-radius:1px;width:' + Math.round(p.progress * 100) + '%;';
                 barTrack.appendChild(barFill);
               }
               card.appendChild(barTrack);
             }
           }
-          addRow(altSpeedStr, null, '#ffffff');
+          addRow(altSpeedStr, null, ink);
 
           cardsLayer.appendChild(card);
           var cw = card.offsetWidth, ch = card.offsetHeight;
