@@ -653,6 +653,24 @@ async def fetch_route(callsign: str) -> tuple[dict | None, bool]:
     return None, False
 
 
+ROUTE_MAX_DETOUR_NM   = 100.0   # route data (adsbdb) is often for another leg of a reused callsign
+ROUTE_MAX_DETOUR_FRAC = 0.25    # long-haul flights legitimately stray from the great circle
+
+
+def _route_plausible(plane: dict, route: dict) -> bool:
+    """False when the aircraft's position doesn't fit the route: going origin -> aircraft -> destination
+    would add more than max(100 nm, 25 % of the route). Unknown coordinates count as plausible."""
+    try:
+        o, d = route['origin'], route['destination']
+        olat, olon, dlat, dlon = float(o['lat']), float(o['lon']), float(d['lat']), float(d['lon'])
+        plat, plon = float(plane['lat']), float(plane['lon'])
+    except (KeyError, TypeError, ValueError):
+        return True
+    direct = haversine_nm(olat, olon, dlat, dlon)
+    detour = haversine_nm(olat, olon, plat, plon) + haversine_nm(plat, plon, dlat, dlon) - direct
+    return detour <= max(ROUTE_MAX_DETOUR_NM, ROUTE_MAX_DETOUR_FRAC * direct)
+
+
 def _route_progress(plane: dict, route: dict) -> float | None:
     try:
         o = route['origin']
@@ -715,9 +733,13 @@ async def enrich_with_routes(aircraft: list, route_display: str = 'codes') -> No
         for i, (route, _) in zip(fetch_indices, fetched):
             routes[i] = route
 
-    resolved = 0
+    resolved = implausible = 0
     for plane, route in zip(aircraft, routes):
         if not route:
+            continue
+        if not _route_plausible(plane, route):
+            # Wrong leg or stale data: keep the aircraft, drop route, progress and distance-to-go (ETA)
+            implausible += 1
             continue
         origin   = _airport_label(route.get('origin', {}), route_display)
         dest     = _airport_label(route.get('destination', {}), route_display)
@@ -735,7 +757,7 @@ async def enrich_with_routes(aircraft: list, route_display: str = 'codes') -> No
             resolved += 1
 
     total_cs = sum(1 for cs in callsigns if cs)
-    logger.info(f"routes: {total_cs} w/ callsign — {hits} cached, {len(fetch_indices)} fetched, {resolved} resolved")
+    logger.info(f"routes: {total_cs} w/ callsign — {hits} cached, {len(fetch_indices)} fetched, {resolved} resolved, {implausible} implausible")
 
 
 # ---------------------------------------------------------------------------
