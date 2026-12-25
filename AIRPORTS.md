@@ -1,8 +1,8 @@
 # SkyWatch Airport List
 
-Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-12-24.
+Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-12-25.
 
-**4573 airports** across 235 countries.
+**4574 airports** across 235 countries.
 
 | IATA | ICAO | Airport | City | Country |
 |------|------|---------|------|---------|
@@ -1074,6 +1074,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | EGE | KEGE | Eagle County Regional Airport | Eagle | US |
 | EGH | HEGR | El Jora Airport | El Jora | EG |
 | EGI | KEGI | Duke Field | Crestview | US |
+| EGL | HANG | Negele Borena Geda Airport | Negele Borana | ET |
 | EGO | UUOB | Belgorod International Airport | Belgorod | RU |
 | EGS | BIEG | Egilsstaðir Airport | Egilsstaðir | IS |
 | EGX | PAII | Egegik Airport | Egegik | US |
