@@ -1,8 +1,8 @@
 # SkyWatch Airport List
 
-Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-12-29.
+Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-12-30.
 
-**4575 airports** across 235 countries.
+**4576 airports** across 235 countries.
 
 | IATA | ICAO | Airport | City | Country |
 |------|------|---------|------|---------|
@@ -2268,6 +2268,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | LTD | HLTD | Ghadames Airport | Ghadames | LY |
 | LTH | VVLT | Long Thanh International Airport (Under Construction) | Ho Chi Minh City (Long Thanh) | VN |
 | LTI | ZMAT | Altai Airport | Altai | MN |
+| LTJ | CN-0496 | Bayingolin Luntai Airport | Luntai, Bayingolin | CN |
 | LTK | OSLK | Latakia International Airport | Latakia | SY |
 | LTM | SYLT | Lethem Airport | Lethem | GY |
 | LTN | EGGW | London Luton Airport | Luton, Luton | GB |
