@@ -1,8 +1,8 @@
 # SkyWatch Airport List
 
-Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-12-30.
+Large and medium airports shown on the SkyWatch radar display. Updated daily from [OurAirports](https://ourairports.com). Last updated: 2026-12-31.
 
-**4576 airports** across 235 countries.
+**4577 airports** across 236 countries.
 
 | IATA | ICAO | Airport | City | Country |
 |------|------|---------|------|---------|
@@ -4270,6 +4270,7 @@ Large and medium airports shown on the SkyWatch radar display. Updated daily fro
 | XUZ | ZSXZ | Xuzhou Guanyin International Airport | Xuzhou | CN |
 | XWA | KXWA | Williston Basin International Airport | Williston | US |
 | XXX | GL-0021 | North Pole Santa Airport | North Pole | GL |
+| XYI | XP-0003 | Sansha Yongxing Airport | Woody Island | XP |
 | YAA | CAJ4 | Anahim Lake Airport | Anahim Lake | CA |
 | YAG | CYAG | Fort Frances Municipal Airport | Fort Frances | CA |
 | YAH | CYAH | La Grande-4 Airport | La Grande-4 | CA |
